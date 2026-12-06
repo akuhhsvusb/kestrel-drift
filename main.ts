@@ -1,14 +1,14 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// KESTREL DRIFT — Sector Survey: the hand-in program for my space exploration game.
+// The game itself lives in this directory's game/ folder: plain static files a desktop
+// browser loads offline (an index page and its ES modules, no library, no network),
+// where the player flies the survey ship ISV Kestrel through a procedurally generated
+// sector of 46 worlds, mining, scanning and waking twelve xeno signals against a fuel
+// budget. This program copies game/ and screenshots/ from beside itself to the output
+// directory and writes dossier.json there, the summary the judge reads, using the
+// vendored make.fun library. Before it writes the dossier it prints a one-line flight
+// manifest of what is being handed in, counted by countHandIn below.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// Play it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
@@ -38,6 +38,27 @@ const caps: DossierCaps = {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
+// The flight manifest: count what the hand-in carries, so a local run shows at a glance
+// that the whole game and all its screenshots made the trip. It walks game/ the way the
+// dossier does (every file, at any depth) and names the cover, the first screenshot.
+function countHandIn(root: string): { files: number; bytes: number; cover: string } {
+  let files = 0;
+  let bytes = 0;
+  const walk = (dir: string): void => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, e.name);
+      if (e.isDirectory()) walk(path);
+      else if (e.isFile()) { files++; bytes += lstatSync(path).size; }
+    }
+  };
+  walk(join(root, 'game'));
+  const shots = readdirSync(join(root, 'screenshots')).filter((n) => !n.startsWith('.')).sort();
+  return { files, bytes, cover: shots[0] ?? '(none)' };
+}
+
+const manifest = countHandIn(here);
+console.log(`KESTREL DRIFT hand-in: ${manifest.files} game files, ${manifest.bytes.toLocaleString('en-US')} bytes, cover ${manifest.cover}`);
+
 try {
   writeFileSync(
     join(out, 'dossier.json'),
